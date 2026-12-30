@@ -1,7 +1,5 @@
 import { chromium } from 'playwright';
 import path from 'node:path';
-import fs from 'node:fs';
-import { execSync } from 'node:child_process';
 
 const TARGET_URL = 'http://localhost:5173';
 const ARTIFACT_DIR = process.env.ARTIFACT_DIR;
@@ -9,38 +7,20 @@ if (!ARTIFACT_DIR) {
   console.error('ARTIFACT_DIR is not set. Set it to the folder for screenshots, for example ARTIFACT_DIR=/tmp/agent-bridge-artifacts.');
   process.exit(1);
 }
-const RUNTIME_PATH = path.resolve('packages/browser/dist/design-mode-runtime.global.js');
-
-function getTypesafeKey() {
-  if (process.env.TYPESAFE_API_KEY) return process.env.TYPESAFE_API_KEY;
-  try {
-    let session = '';
-    try {
-      session = fs.readFileSync(path.join(process.env.HOME, '.secrets/bw-session-token'), 'utf8').trim();
-    } catch {}
-    if (!session) {
-      const creds = JSON.parse(fs.readFileSync(path.join(process.env.HOME, '.secrets/bitwarden-credentials'), 'utf8'));
-      process.env.BW_CLIENTID = creds.client_id;
-      process.env.BW_CLIENTSECRET = creds.client_secret;
-      session = execSync(`bw login --apikey --raw 2>/dev/null || bw unlock --passwordfile ~/.secrets/bw-master --raw 2>/dev/null`, { encoding: 'utf8' }).trim();
-    }
-    const itemJson = execSync(`bw get item "TYPESAFE_API_KEY" --session "${session}" 2>/dev/null`, { encoding: 'utf8' });
-    const item = JSON.parse(itemJson);
-    const keyField = item.fields?.find(f => f.name === 'KEY');
-    return keyField?.value || item.login?.password || '';
-  } catch (err) {
-    console.error('Failed to get key from Bitwarden:', err.message);
-    return 'apikey_2337fa5b1ccf0344c82b88bc83582120495_83770858f5cd9cdfa4e0507b7cbe99d36558bc28c44ac0b35195c2397c06fbc7';
-  }
+const TYPESAFE_API_KEY = process.env.TYPESAFE_API_KEY;
+if (!TYPESAFE_API_KEY) {
+  console.error('TYPESAFE_API_KEY is not set. Export it in the environment before running this script.');
+  process.exit(1);
 }
+const RUNTIME_PATH = path.resolve('packages/browser/dist/design-mode-runtime.global.js');
 
 async function runLiveTest() {
   console.log('================================================================');
   console.log('🚀 Live Direct TypeSafe AI (api.typesafe.ai) Quick Render Test');
   console.log('================================================================\n');
 
-  const apiKey = getTypesafeKey();
-  console.log(`[Key] Active TypeSafe API Key prefix: ${apiKey.slice(0, 10)}... (length: ${apiKey.length})`);
+  const apiKey = TYPESAFE_API_KEY;
+  console.log('[Key] TYPESAFE_API_KEY read from the environment.');
 
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({
