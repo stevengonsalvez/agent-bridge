@@ -7,7 +7,11 @@ import WebSocket from 'ws';
 const port = Number(process.env.DEBUG_BRIDGE_PORT || 4000);
 const feedbackDir = path.resolve(process.cwd(), process.env.DEBUG_BRIDGE_FEEDBACK_DIR || '.debug-bridge/feedback');
 const processedFile = path.resolve(feedbackDir, '..', '.processed_batches.json');
-const artifactDir = process.env.ARTIFACT_DIR || '/Users/stevengonsalvez/.gemini/antigravity-cli/brain/27b1b9ef-961c-474b-aa18-7c1fbe4a3d47';
+const artifactDir = process.env.ARTIFACT_DIR;
+if (!artifactDir) {
+  console.error('ARTIFACT_DIR is not set. Set it to the folder for screenshots, for example ARTIFACT_DIR=/tmp/agent-bridge-artifacts.');
+  process.exit(1);
+}
 const timeoutMs = Number(process.env.WATCH_TIMEOUT_MS || 1200000); // 20 minutes
 
 // 1. Load already processed batches

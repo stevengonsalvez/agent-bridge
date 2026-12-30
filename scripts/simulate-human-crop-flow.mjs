@@ -5,7 +5,11 @@ import { chromium } from 'playwright';
 
 const TARGET_URL = process.env.TARGET_URL || 'http://localhost:5173';
 const RUNTIME_PATH = path.resolve('packages/browser/dist/design-mode-runtime.global.js');
-const ARTIFACT_DIR = '/Users/stevengonsalvez/.gemini/antigravity-cli/brain/27b1b9ef-961c-474b-aa18-7c1fbe4a3d47';
+const ARTIFACT_DIR = process.env.ARTIFACT_DIR;
+if (!ARTIFACT_DIR) {
+  console.error('ARTIFACT_DIR is not set. Set it to the folder for screenshots, for example ARTIFACT_DIR=/tmp/agent-bridge-artifacts.');
+  process.exit(1);
+}
 const SCREENSHOT_PATH = '/tmp/human-sim-crop-verified.png';
 
 async function main() {
