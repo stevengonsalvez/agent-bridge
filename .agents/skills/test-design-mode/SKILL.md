@@ -122,8 +122,9 @@ The skill includes a dedicated inbox watcher script at `scripts/watch-inbox.mjs`
 When working interactively with a developer in the browser:
 1. Orchestrator arms the skill's watcher:
    ```bash
-   node .agents/skills/test-design-mode/scripts/watch-inbox.mjs
+   ARTIFACT_DIR=/tmp/test-artifacts node .agents/skills/test-design-mode/scripts/watch-inbox.mjs
    ```
+   `ARTIFACT_DIR` is required: the watcher exits with a clear error when it is not set. It is where converted screenshots are written.
 2. **Immediate Startup Check**: If there are already unprocessed pending submissions (`status: 'submitted'` in `.debug-bridge/feedback/`), the watcher processes the newest one immediately upon startup and hands control to the agent.
 3. **Live Watch**: If no pending submission exists, it listens via WebSocket (`ws://127.0.0.1:4000/ws`) and filesystem (`.debug-bridge/feedback/`) for incoming submissions.
 4. When the user clicks "Send", it extracts elements, comments, and screenshots, outputs the payload, and exits with code 0.

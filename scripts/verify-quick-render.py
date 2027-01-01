@@ -9,13 +9,16 @@ import os
 import sys
 from playwright.async_api import async_playwright
 
-RUNTIME_PATH = "/Users/stevengonsalvez/orca/workspaces/agent-bridge/agent-bridge-improve/packages/browser/dist/design-mode-runtime.global.js"
+RUNTIME_PATH = os.environ.get(
+    "RUNTIME_PATH",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "packages", "browser", "dist", "design-mode-runtime.global.js"),
+)
 SCREENSHOT_PATH = "/tmp/quick-render-verified.png"
 PROMPT = "Change the logout button background color to teal and border-radius to 24px"
 
 async def main():
     if not os.path.exists(RUNTIME_PATH):
-        print(f"Error: Runtime file not found at {RUNTIME_PATH}", file=sys.stderr)
+        print(f"Error: Runtime file not found at {RUNTIME_PATH}. Build it with pnpm run build, or set RUNTIME_PATH.", file=sys.stderr)
         sys.exit(1)
 
     with open(RUNTIME_PATH, "r", encoding="utf-8") as f:

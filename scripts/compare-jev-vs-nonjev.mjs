@@ -3,7 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const TARGET_URL = 'http://localhost:5173';
-const ARTIFACT_DIR = '/Users/stevengonsalvez/.gemini/antigravity-cli/brain/27b1b9ef-961c-474b-aa18-7c1fbe4a3d47';
+const ARTIFACT_DIR = process.env.ARTIFACT_DIR;
+if (!ARTIFACT_DIR) {
+  console.error('ARTIFACT_DIR is not set. Set it to the folder for screenshots, for example ARTIFACT_DIR=/tmp/agent-bridge-artifacts.');
+  process.exit(1);
+}
+fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
 const RUNTIME_PATH = path.resolve('packages/browser/dist/design-mode-runtime.global.js');
 
 async function runComparison() {
@@ -216,12 +221,10 @@ async function runComparison() {
   console.log(`✓ Screenshot C saved: ${screenshotC}`);
 
   // Copy all screenshots to brain artifact directory
-  if (fs.existsSync(ARTIFACT_DIR)) {
-    fs.copyFileSync(screenshotA, path.join(ARTIFACT_DIR, 'quick-render-non-jev-fallback.png'));
-    fs.copyFileSync(screenshotB, path.join(ARTIFACT_DIR, 'quick-render-jev-semantic.png'));
-    fs.copyFileSync(screenshotC, path.join(ARTIFACT_DIR, 'quick-render-manual-tweaker.png'));
-    console.log(`\n✓ All comparative screenshots copied to ${ARTIFACT_DIR}`);
-  }
+  fs.copyFileSync(screenshotA, path.join(ARTIFACT_DIR, 'quick-render-non-jev-fallback.png'));
+  fs.copyFileSync(screenshotB, path.join(ARTIFACT_DIR, 'quick-render-jev-semantic.png'));
+  fs.copyFileSync(screenshotC, path.join(ARTIFACT_DIR, 'quick-render-manual-tweaker.png'));
+  console.log(`\n✓ All comparative screenshots copied to ${ARTIFACT_DIR}`);
 
   await browser.close();
 

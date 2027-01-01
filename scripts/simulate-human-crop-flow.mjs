@@ -5,7 +5,12 @@ import { chromium } from 'playwright';
 
 const TARGET_URL = process.env.TARGET_URL || 'http://localhost:5173';
 const RUNTIME_PATH = path.resolve('packages/browser/dist/design-mode-runtime.global.js');
-const ARTIFACT_DIR = '/Users/stevengonsalvez/.gemini/antigravity-cli/brain/27b1b9ef-961c-474b-aa18-7c1fbe4a3d47';
+const ARTIFACT_DIR = process.env.ARTIFACT_DIR;
+if (!ARTIFACT_DIR) {
+  console.error('ARTIFACT_DIR is not set. Set it to the folder for screenshots, for example ARTIFACT_DIR=/tmp/agent-bridge-artifacts.');
+  process.exit(1);
+}
+fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
 const SCREENSHOT_PATH = '/tmp/human-sim-crop-verified.png';
 
 async function main() {
@@ -139,12 +144,10 @@ async function main() {
   console.log(`   ✓ Browser screenshot saved to ${SCREENSHOT_PATH}`);
 
   // Copy to brain artifact dir
-  if (fs.existsSync(ARTIFACT_DIR)) {
-    fs.copyFileSync(SCREENSHOT_PATH, path.join(ARTIFACT_DIR, 'human-sim-crop-verified.png'));
-    fs.copyFileSync(elCropPath, path.join(ARTIFACT_DIR, 'human-sim-element-crop.png'));
-    fs.copyFileSync(regCropPath, path.join(ARTIFACT_DIR, 'human-sim-region-crop.png'));
-    console.log(`   ✓ Artifacts copied to ${ARTIFACT_DIR}`);
-  }
+  fs.copyFileSync(SCREENSHOT_PATH, path.join(ARTIFACT_DIR, 'human-sim-crop-verified.png'));
+  fs.copyFileSync(elCropPath, path.join(ARTIFACT_DIR, 'human-sim-element-crop.png'));
+  fs.copyFileSync(regCropPath, path.join(ARTIFACT_DIR, 'human-sim-region-crop.png'));
+  console.log(`   ✓ Artifacts copied to ${ARTIFACT_DIR}`);
 
   await browser.close();
 

@@ -7,7 +7,11 @@ import { resolveTmuxTarget, injectPromptToTerminal } from '../packages/browser-s
 
 const TARGET_URL = process.env.TARGET_URL || 'http://localhost:5173';
 const RUNTIME_PATH = path.resolve('packages/browser/dist/design-mode-runtime.global.js');
-const DEST_BRAIN_DIR = '/Users/stevengonsalvez/.gemini/antigravity-cli/brain/27b1b9ef-961c-474b-aa18-7c1fbe4a3d47';
+const DEST_BRAIN_DIR = process.env.ARTIFACT_DIR;
+if (!DEST_BRAIN_DIR) {
+  console.error('ARTIFACT_DIR is not set. Set it to the folder for screenshots, for example ARTIFACT_DIR=/tmp/agent-bridge-artifacts.');
+  process.exit(1);
+}
 
 const SCREENSHOT_COPY_CLICKED = '/tmp/user-flow-copy-clicked.png';
 const SCREENSHOT_BATCH_POPOVER = '/tmp/user-flow-batch-popover.png';

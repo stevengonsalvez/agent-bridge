@@ -1,13 +1,28 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
+import { execSync, execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import WebSocket from 'ws';
 
 const port = Number(process.env.DEBUG_BRIDGE_PORT || 4000);
 const feedbackDir = path.resolve(process.cwd(), process.env.DEBUG_BRIDGE_FEEDBACK_DIR || '.debug-bridge/feedback');
 const processedFile = path.resolve(feedbackDir, '..', '.processed_batches.json');
-const artifactDir = process.env.ARTIFACT_DIR || '/Users/stevengonsalvez/.gemini/antigravity-cli/brain/27b1b9ef-961c-474b-aa18-7c1fbe4a3d47';
+const artifactDir = process.env.ARTIFACT_DIR;
+if (!artifactDir) {
+  console.error('ARTIFACT_DIR is not set. Set it to the folder for screenshots, for example ARTIFACT_DIR=/tmp/agent-bridge-artifacts.');
+  process.exit(1);
+}
+fs.mkdirSync(artifactDir, { recursive: true });
+
+// Paths go to the converters as arguments, never through a shell string.
+function convertToPng(src, dest) {
+  try {
+    execFileSync('magick', [src, dest], { stdio: 'ignore' });
+  } catch {
+    execFileSync('dwebp', [src, '-o', dest], { stdio: 'ignore' });
+  }
+}
 const timeoutMs = Number(process.env.WATCH_TIMEOUT_MS || 1200000); // 20 minutes
 
 // 1. Load already processed batches
@@ -102,15 +117,18 @@ async function processBatch(batchId, sourceHint) {
         const absRaw = path.resolve(process.cwd(), rawScreenshot);
         if (fs.existsSync(absRaw)) {
           const destPng = path.join(artifactDir, `feedback-${batchId}-${item.id}.png`);
+          let finalImg = absRaw;
           try {
-            execSync(`magick "${absRaw}" "${destPng}" 2>/dev/null || dwebp "${absRaw}" -o "${destPng}" 2>/dev/null`, { stdio: 'ignore' });
-            const finalImg = fs.existsSync(destPng) ? destPng : absRaw;
-            console.log(`  Screenshot:    file://${finalImg}`);
-            console.log(`  Markdown link: [View Screenshot](file://${finalImg})`);
-          } catch {
-            console.log(`  Screenshot:    file://${absRaw}`);
-            console.log(`  Markdown link: [View Screenshot](file://${absRaw})`);
+            convertToPng(absRaw, destPng);
+            if (fs.existsSync(destPng)) finalImg = destPng;
+          } catch (err) {
+            console.error(`  Screenshot conversion failed for ${absRaw}: ${err.message}`);
           }
+          const link = pathToFileURL(finalImg).href;
+          console.log(`  Screenshot:    ${link}`);
+          console.log(`  Markdown link: [View Screenshot](${link})`);
+        } else {
+          console.error(`  Screenshot file not found, no link published: ${absRaw}`);
         }
       }
     });
