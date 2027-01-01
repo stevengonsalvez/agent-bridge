@@ -115,17 +115,20 @@ async function processBatch(batchId, sourceHint) {
       const rawScreenshot = item.annotated?.path || item.screenshot?.path;
       if (rawScreenshot) {
         const absRaw = path.resolve(process.cwd(), rawScreenshot);
-        const destPng = path.join(artifactDir, `feedback-${batchId}-${item.id}.png`);
-        try {
-          convertToPng(absRaw, destPng);
-          const link = pathToFileURL(destPng).href;
+        if (fs.existsSync(absRaw)) {
+          const destPng = path.join(artifactDir, `feedback-${batchId}-${item.id}.png`);
+          let finalImg = absRaw;
+          try {
+            convertToPng(absRaw, destPng);
+            if (fs.existsSync(destPng)) finalImg = destPng;
+          } catch (err) {
+            console.error(`  Screenshot conversion failed for ${absRaw}: ${err.message}`);
+          }
+          const link = pathToFileURL(finalImg).href;
           console.log(`  Screenshot:    ${link}`);
           console.log(`  Markdown link: [View Screenshot](${link})`);
-        } catch (err) {
-          console.error(`  Screenshot conversion failed for ${absRaw}: ${err.message}`);
-          const link = pathToFileURL(absRaw).href;
-          console.log(`  Screenshot:    ${link}`);
-          console.log(`  Markdown link: [View Screenshot](${link})`);
+        } else {
+          console.error(`  Screenshot file not found, no link published: ${absRaw}`);
         }
       }
     });
